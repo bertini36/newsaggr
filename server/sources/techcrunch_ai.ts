@@ -3,8 +3,7 @@ import type { NewsItem } from "@shared/types"
 
 export default defineSource(async () => {
   const url = "https://techcrunch.com/category/artificial-intelligence/"
-  const response = await fetch(url)
-  const html = await response.text()
+  const html = await myFetch<string>(url, { responseType: "text" })
   const $ = cheerio.load(html)
 
   const news: NewsItem[] = []
