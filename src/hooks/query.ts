@@ -20,6 +20,7 @@ export function useUpdateQuery() {
 
 export function useEntireQuery(items: SourceID[]) {
   const update = useUpdateQuery()
+  const queryClient = useQueryClient()
   useQuery({
     // sort in place
     queryKey: ["entire", [...items].sort()],
@@ -39,11 +40,15 @@ export function useEntireQuery(items: SourceID[]) {
           const held = cacheSources.get(id)
           const action = chooseCopyAction(Number(v.updatedTime), held && Number(held.updatedTime), Date.now())
           if (action === "ignore") return
-          s.push(id)
           cacheSources.set(id, v)
-          // A stale copy must not count as a request, or its card would never ask the server
-          if (action === "refetch") refetchSources.set(id, "server")
-          else lastRequestedAt.set(id, Date.now())
+          if (action === "refetch") {
+            if (seedSourceQuery(queryClient, id, v)) return
+            // A stale copy must not count as a request, or its card would never ask the server
+            refetchSources.set(id, "server")
+          } else {
+            lastRequestedAt.set(id, Date.now())
+          }
+          s.push(id)
         })
         // update now
         update(...s)

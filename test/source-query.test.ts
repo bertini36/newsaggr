@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from "vitest"
 import { QueryClient, QueryObserver } from "@tanstack/react-query"
 import type { SourceResponse } from "@shared/types"
-import { buildSourceQueryOptions, cacheSources, refetchSources } from "../src/utils/data"
+import { buildSourceQueryOptions, cacheSources, refetchSources, seedSourceQuery } from "../src/utils/data"
 
 const id = "hackernews"
 const copy: SourceResponse = { status: "cache", id, updatedTime: 0, items: [] }
@@ -60,6 +60,29 @@ describe("source card query", () => {
     const { observer } = mountCard()
 
     await vi.waitFor(() => expect(observer.getCurrentResult().isError).toBe(true))
+    expect(observer.getCurrentResult().data).toEqual(copy)
+  })
+
+  it("gives a waiting card the copy and keeps it when its request fails", async () => {
+    let fail: (error: Error) => void = () => {}
+    request.mockReturnValue(new Promise((_, reject) => fail = reject))
+    const { observer } = mountCard()
+
+    expect(seedSourceQuery(queryClient, id, copy)).toBe(true)
+    expect(observer.getCurrentResult()).toMatchObject({ data: copy, isFetching: true })
+    fail(new Error("500"))
+
+    await vi.waitFor(() => expect(observer.getCurrentResult().isError).toBe(true))
+    expect(observer.getCurrentResult().data).toEqual(copy)
+    expect(request).toHaveBeenCalledTimes(1)
+  })
+
+  it("gives a card whose request already failed the copy, to be asked again", async () => {
+    request.mockRejectedValue(new Error("500"))
+    const { observer } = mountCard()
+    await vi.waitFor(() => expect(observer.getCurrentResult().isError).toBe(true))
+
+    expect(seedSourceQuery(queryClient, id, copy)).toBe(false)
     expect(observer.getCurrentResult().data).toEqual(copy)
   })
 

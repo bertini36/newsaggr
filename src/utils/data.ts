@@ -1,3 +1,4 @@
+import type { QueryClient } from "@tanstack/react-query"
 import type { SourceID, SourceResponse } from "@shared/types"
 
 export const cacheSources = new Map<SourceID, SourceResponse>()
@@ -10,6 +11,18 @@ export const refetchSources = new Map<SourceID, "latest" | "server">()
  * When each source was last requested from the server
  */
 export const lastRequestedAt = new Map<SourceID, number>()
+
+/**
+ * Gives a card that mounted without a copy the one that arrived since, so it has
+ * something to show if its request fails. Returns true when a request is already
+ * on the way.
+ */
+export function seedSourceQuery(queryClient: QueryClient, id: SourceID, copy: SourceResponse) {
+  const state = queryClient.getQueryState(["source", id])
+  if (!state || state.data) return false
+  queryClient.setQueryData(["source", id], copy)
+  return state.fetchStatus === "fetching"
+}
 
 /**
  * Builds the options of a card's query, except the fetch itself. The card shows
