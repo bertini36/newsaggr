@@ -70,6 +70,7 @@ export default defineEventHandler(async (event): Promise<SourceResponse> => {
         items: newData,
       }
     } catch (e) {
+      logger.error(`failed to refresh ${id}`, e)
       if (cache!) {
         return {
           status: "cache",
