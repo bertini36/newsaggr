@@ -2,8 +2,10 @@
 
 declare module 'glob:./sources/{*.ts,**/index.ts}' {
   export const ainews_smol: typeof import('./sources/ainews_smol')
+  export const alphaxiv: typeof import('./sources/alphaxiv')
   export const arxiv_ai: typeof import('./sources/arxiv_ai')
   export const bbc: typeof import('./sources/bbc')
+  export const blogosphere: typeof import('./sources/blogosphere')
   export const cnn: typeof import('./sources/cnn')
   export const cronicabalear: typeof import('./sources/cronicabalear')
   export const diariodemallorca: typeof import('./sources/diariodemallorca')

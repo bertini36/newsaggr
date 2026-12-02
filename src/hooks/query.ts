@@ -1,5 +1,6 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query"
 import type { SourceID, SourceResponse } from "@shared/types"
+import { chooseCopyAction } from "@shared/freshness"
 
 export function useUpdateQuery() {
   const queryClient = useQueryClient()
@@ -19,6 +20,7 @@ export function useUpdateQuery() {
 
 export function useEntireQuery(items: SourceID[]) {
   const update = useUpdateQuery()
+  const queryClient = useQueryClient()
   useQuery({
     // sort in place
     queryKey: ["entire", [...items].sort()],
@@ -35,11 +37,18 @@ export function useEntireQuery(items: SourceID[]) {
         const s = [] as SourceID[]
         res.forEach((v) => {
           const id = v.id
-          if (!cacheSources.has(id) || cacheSources.get(id)!.updatedTime < v.updatedTime) {
-            s.push(id)
-            cacheSources.set(id, v)
+          const held = cacheSources.get(id)
+          const action = chooseCopyAction(Number(v.updatedTime), held && Number(held.updatedTime), Date.now())
+          if (action === "ignore") return
+          cacheSources.set(id, v)
+          if (action === "refetch") {
+            if (seedSourceQuery(queryClient, id, v)) return
+            // A stale copy must not count as a request, or its card would never ask the server
+            refetchSources.set(id, "server")
+          } else {
             lastRequestedAt.set(id, Date.now())
           }
+          s.push(id)
         })
         // update now
         update(...s)

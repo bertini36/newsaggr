@@ -172,5 +172,17 @@
     "column": "spain",
     "home": "https://theobjective.com/",
     "interval": 600000
+  },
+  "blogosphere": {
+    "name": "Blogosphere",
+    "column": "blog",
+    "home": "https://text.blogosphere.app/",
+    "interval": 600000
+  },
+  "alphaxiv": {
+    "name": "AlphaXiv",
+    "column": "ai",
+    "home": "https://www.alphaxiv.org/",
+    "interval": 600000
   }
 }
