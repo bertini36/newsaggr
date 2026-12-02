@@ -52,7 +52,7 @@ export const CardWrapper = forwardRef<HTMLElement, ItemsProps>(({ id, isDragging
 function NewsCard({ id, setHandleRef }: NewsCardProps) {
   const { retry } = useRefetch()
   const { data, isFetching, isError } = useQuery({
-    queryKey: ["source", id],
+    ...buildSourceQueryOptions(id),
     queryFn: async ({ queryKey }) => {
       const id = queryKey[1] as SourceID
       const mode = refetchSources.get(id)
@@ -97,12 +97,6 @@ function NewsCard({ id, setHandleRef }: NewsCardProps) {
       cacheSources.set(id, response)
       return response
     },
-
-    staleTime: Infinity,
-    refetchOnMount: false,
-    refetchOnReconnect: false,
-    refetchOnWindowFocus: false,
-    retry: false,
   })
 
   const { isFocused, toggleFocus } = useFocusWith(id)

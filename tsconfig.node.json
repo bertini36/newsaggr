@@ -22,6 +22,7 @@
     "*.config.ts",
     "shared",
     "test",
+    "src/utils/data.ts",
     "scripts",
     "tools",
     "dist/.nitro/types"
