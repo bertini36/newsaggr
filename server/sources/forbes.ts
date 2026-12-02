@@ -6,7 +6,11 @@ const feedURLs = ["https://www.forbes.com/business/feed/", "https://www.forbes.c
 
 export default defineSource(async () => {
   const feeds = await Promise.allSettled(feedURLs.map(url => rss2json(url)))
-  const entries = feeds.flatMap(feed => feed.status === "fulfilled" ? feed.value?.items ?? [] : [])
+  const entries = feeds.flatMap((feed, index) => {
+    if (feed.status === "fulfilled") return feed.value?.items ?? []
+    logger.warn(`failed to fetch ${feedURLs[index]}`, feed.reason)
+    return []
+  })
   const newsByUrl = new Map<string, NewsItem>(entries.map(({ title, link, created }) =>
     [link, { title, url: link, id: link, pubDate: created }],
   ))

@@ -2,9 +2,11 @@ import { beforeEach, describe, expect, it, vi } from "vitest"
 import type { NewsItem } from "@shared/types"
 import forbesSource from "../server/sources/forbes"
 
-const { mockFetch } = vi.hoisted(() => ({ mockFetch: vi.fn() }))
+const { mockFetch, mockLogWarn } = vi.hoisted(() => ({ mockFetch: vi.fn(), mockLogWarn: vi.fn() }))
 
 vi.mock("../server/utils/fetch", () => ({ myFetch: mockFetch }))
+
+vi.mock("../server/utils/logger", () => ({ logger: { warn: mockLogWarn } }))
 
 const businessURL = "https://www.forbes.com/business/feed/"
 const innovationURL = "https://www.forbes.com/innovation/feed2"
@@ -31,6 +33,7 @@ function serveFeeds(feeds: Record<string, string>) {
 describe("forbes source", () => {
   beforeEach(() => {
     mockFetch.mockReset()
+    mockLogWarn.mockReset()
   })
 
   it("merges both feeds newest first without repeating a url", async () => {
@@ -50,10 +53,14 @@ describe("forbes source", () => {
     })
   })
 
-  it.each([businessURL, innovationURL])("keeps the other feed when only %s answers", async (url) => {
+  it.each([
+    [businessURL, innovationURL],
+    [innovationURL, businessURL],
+  ])("keeps %s and logs why %s failed", async (url, failedURL) => {
     serveFeeds({ [url]: buildFeed(["survivor", "01"]) })
 
     expect((await getNews()).map(item => item.title)).toEqual(["survivor"])
+    expect(mockLogWarn).toHaveBeenCalledExactlyOnceWith(`failed to fetch ${failedURL}`, new Error("403 Forbidden"))
   })
 
   it("throws when neither feed answers", async () => {
